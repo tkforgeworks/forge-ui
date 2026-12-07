@@ -26,8 +26,9 @@ flutter:
   # each app's licences page.
   assets:
     - assets/fonts/licenses/
-    # Google's official "G" for the sign-in button (1x plus 2.0x/3.0x/4.0x
-    # variants); all rights reserved by Google, see NOTICE.
+    # Google's official "G" and Apple's logo artwork for the sign-in buttons
+    # (1x plus 2.0x/3.0x/4.0x variants); all rights reserved by their
+    # owners, see NOTICE.
     - assets/brand/providers/
 
   # Bundled brand fonts (see assets/fonts/LICENSES.md): static instances so
