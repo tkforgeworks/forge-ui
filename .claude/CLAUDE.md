@@ -54,9 +54,10 @@ means updating the gallery section, its golden and that README together.
 
 - Branching (org standard, `tkforgeworks/.github/docs/branching-and-release.md`):
   `main` is the released state; work accumulates on the current release branch
-  `vX.Y.Z/main` (currently **`v0.2.2/main`**, cut from `main` on 2026-10-31
-  for the Anvil desktop fixes FU-9..12; `v0.2.1/main` shipped as `v0.2.1`
-  the same day, `v0.2.0/main` as `v0.2.0` on 2026-10-19, `v0.1.0/main`
+  `vX.Y.Z/main` (currently **`v0.3.0/main`**, cut from `main` on 2026-12-07
+  for FU-7, the Apple button; `v0.2.2/main` shipped as `v0.2.2` for the
+  Anvil desktop fixes FU-9..12; `v0.2.1/main` shipped as `v0.2.1`
+  on 2026-10-31, `v0.2.0/main` as `v0.2.0` on 2026-10-19, `v0.1.0/main`
   as `v0.1.0` on 2026-10-14 and `v0.0.1/main` was the repo-setup batch, all
   merged); topic branches PR **into the release branch**, never
   into `main`; the release branch reaches `main` via a release PR.
@@ -119,7 +120,8 @@ means updating the gallery section, its golden and that README together.
   and the mark's colors), plus the success pair inside `forge_tokens.dart`,
   and from v0.2 **`ForgeProviderBrand`**: the fill, stroke and text colors
   Google mandates for its sign-in button (light `#FFFFFF`/`#747775`/
-  `#1F1F1F`, dark `#131314`/`#8E918F`/`#E3E3E3`, neutral `#F2F2F2`), kept
+  `#1F1F1F`, dark `#131314`/`#8E918F`/`#E3E3E3`, neutral `#F2F2F2`), and
+  from v0.3 Apple's (`#000000` / `#FFFFFF`, black 1 px outline), kept
   apart from the brand's own. `test/no_hardcoded_colors_test.dart` fails on
   a color literal anywhere else in `lib/`.
 - `forgeTheme` takes a seed; an app with a designed palette also passes its
@@ -134,8 +136,9 @@ means updating the gallery section, its golden and that README together.
 - Fonts are fixed and bundled as static instances: Poppins (UI), Source
   Serif 4 (editorial), JetBrains Mono (labels). No `google_fonts`. v0.2 adds
   a Medium instance of **Google Sans Flex** (Google's OFL 1.1 rebuild of
-  Google Sans, on Google Fonts since 2025-11) for the Google button label
-  only, which Google's branding guidelines require; never bundle the
+  Google Sans, on Google Fonts since 2025-11) for the provider button
+  labels only (Google's branding guidelines require it; v0.3 uses it on
+  Apple's button too so the two rows match, which Apple's HIG allows); never bundle the
   proprietary Google Sans. Done in FU-2: the OFL declares no Reserved Font
   Names and Google's TRADEMARKS.md allows the name to identify the font;
   `GoogleSansFlex-Medium.ttf` is a static instance (`fontTools
@@ -146,7 +149,15 @@ means updating the gallery section, its golden and that README together.
   alpha, shipped at 1x–4x; all rights reserved by Google, listed in
   `NOTICE`. `ForgeSignInButton` loads it with an `errorBuilder` because this
   package's own widget tests have no `packages/forge_ui/` prefix; the
-  showcase goldens are where it is really rendered.
+  showcase goldens are where it is really rendered. v0.3 (FU-7) adds
+  Apple's logo from its Sign in with Apple artwork (the DMG on Apple Design
+  Resources): left-aligned Medium and logo-only SVGs rendered to PNG at
+  1x–4x with only the background rect dropped, recipe
+  `tool/render_apple_logos.py`; all rights reserved by Apple, in `NOTICE`.
+  The Apple title is 17 at a 40 high button because the HIG fixes the
+  title at 43 % of the height. The showcase golden `settle()` precaches
+  every on-screen `Image` (raster decodes run off the fake clock and the
+  six provider logos made the gallery goldens flaky without it).
 - Icons are Heroicons outline, through the `heroicons` package (MIT).
 - **Density (FU-10, v0.2.2).** `forgeTheme(density:)` takes
   `ForgeDensity.touch` (the default: the phone metrics the brand started
@@ -179,9 +190,14 @@ means updating the gallery section, its golden and that README together.
   `ForgeSignInScreen` (panel + optional skip), "check your email" and "set a
   new password" screens, `ForgeAccountSettings`, `ForgeSignOutSheet` with an
   "also erase this phone" option, `showForgeConfirmSheet(typeToConfirm:)`,
-  busy states. Apple's button is reserved for the first iOS app.
+  busy states. Apple's button shipped in v0.3.0 (FU-7) on every platform:
+  `ForgeAppleButtonStyle` (auto = black on light, white on dark; black,
+  white, whiteOutline); account settings offers "Link Apple"
+  (`linkAppleKey`) only when the app opts in through
+  `ForgeAccountSettings.linkable` (default `{google}`).
 - A null `onGoogle` / `onApple` callback hides that sign-in button; the
-  email/password form is always present. Linked sign-in methods use
+  order is fixed (Google, Apple, email form) and the email/password form is
+  always present. Linked sign-in methods use
   forge_ui's own `ForgeSignInProvider` enum and `ForgeLinkedSignIn` type.
 
 ## Current status
@@ -275,12 +291,19 @@ roles and capsule tones (PR #25), FU-10 `ForgeDensity` (PR #26), FU-12
 scrollbar theme (PR #27). Anvil is the first desktop consumer and adopts
 the 0.2.2 tag under ANVL-170, which blocks its first 0.2.0 RC. The
 showcase has a density toggle beside the brightness one and desktop
-goldens for the Buttons and Scrolling sections.
+goldens for the Buttons and Scrolling sections. v0.2.2 was released the
+same cycle (PR #29).
+
+2026-12-07: `v0.3.0/main` cut from `main` for the Cheesy Scribe 1.0 Apple
+epic (CHEESE-73). FU-7 built on `v0.3.0/FU-7-apple-sign-in-button`: the
+Apple button, the three-provider panel, opt-in Link Apple, the gallery
+golden canvas raised to 412×5800 (it had been cutting off the bottom
+sections).
 
 ## Next actions
 
 `main` is PR-only, so every change, including edits to this file, goes
-through a topic branch and a PR into `v0.2.2/main`.
+through a topic branch and a PR into `v0.3.0/main`.
 
 1. **v0.2.0 released** (2026-10-19; FU-2..6 done, adopted by cheesy-scribe
    0.3.0 and re-pinned to the stable tag).
@@ -296,7 +319,9 @@ through a topic branch and a PR into `v0.2.2/main`.
    RC and finalise so Anvil (ANVL-170) can pin `v0.2.2`. Cheesy Scribe is
    unaffected until it re-pins (touch density is the default; its
    `ForgeTokens` literals keep compiling).
-4. Keep the callback shapes aligned with forge-core's real API as it lands
+4. **v0.3.0** (`v0.3.0/main`): FU-7, then RC for cheesy-scribe CHEESE-75,
+   which pins it with forge-core 0.2.0 (FC-14, FC-15).
+5. Keep the callback shapes aligned with forge-core's real API as it lands
    (the spec's `ForgeAccountSettings` sketch is the contract).
 
 ## Open items

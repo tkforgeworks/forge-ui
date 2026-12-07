@@ -18,11 +18,13 @@ enum ForgeSignInMode { signIn, create, forgot }
 /// (an address that looks like one, a password of at least
 /// [minPasswordLength]) and shows field-level errors on submit.
 ///
-/// `onGoogle` and `onApple` are nullable: a null callback leaves that button
-/// out, which is how an Android app omits Apple. At least one is required in
-/// debug builds (the spec's rule that every app offers Google). Embed the
-/// panel in your own screen (cheesy-scribe's Account page does) or use
-/// `ForgeSignInScreen`.
+/// The providers come in a fixed order, Google, Apple, then the email form,
+/// at the same size and with the same look on every platform. `onGoogle`
+/// and `onApple` are nullable: a null callback leaves that button out (an
+/// app that has not set up Sign in with Apple yet passes none). At least one
+/// is required in debug builds (the spec's rule that every app offers
+/// Google). Embed the panel in your own screen (cheesy-scribe's Account page
+/// does) or use `ForgeSignInScreen`.
 class ForgeSignInPanel extends StatefulWidget {
   const ForgeSignInPanel({
     super.key,
@@ -56,7 +58,7 @@ class ForgeSignInPanel extends StatefulWidget {
   /// Native Google sign-in. Null hides the button.
   final VoidCallback? onGoogle;
 
-  /// Reserved for the first iOS app. Null hides the button.
+  /// Sign in with Apple. Null hides the button.
   final VoidCallback? onApple;
 
   final void Function(String email, String password) onEmailSignIn;

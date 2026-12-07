@@ -132,12 +132,24 @@ MaterialApp(
 `ForgeSignInButton` draws "Continue with …" for a provider. Google's follows
 Google's branding guidelines exactly (their colours from `ForgeProviderBrand`,
 their official "G", Google Sans Medium, 40 high, pill): light or dark follows
-the theme, or pass `theme: ForgeProviderButtonTheme.neutral`. The email
-button is an ordinary outlined button. `busy` swaps the logo for a progress
-ring and disables the button. Apple is reserved for the first iOS app.
+the theme, or pass `theme: ForgeProviderButtonTheme.neutral`. Apple's
+follows Apple's Human Interface Guidelines for Sign in with Apple, at the
+same height and pill shape as Google's so the rows match on every platform:
+black on a light theme, white on a dark one, or pass `appleStyle:
+ForgeAppleButtonStyle.whiteOutline` (or `.black` / `.white`). It uses
+Apple's own logo artwork, drawn as tall as the button, and its title at 43%
+of the button's height, as the guidelines ask. The email button is an
+ordinary outlined button. `busy` swaps the logo for a progress ring and
+disables the button.
 
 ```dart
 ForgeSignInButton(provider: ForgeSignInProvider.google, onPressed: signInWithGoogle);
+ForgeSignInButton(provider: ForgeSignInProvider.apple, onPressed: signInWithApple);
+ForgeSignInButton(
+  provider: ForgeSignInProvider.apple,
+  appleStyle: ForgeAppleButtonStyle.whiteOutline,
+  onPressed: signInWithApple,
+);
 ForgeSignInButton(provider: ForgeSignInProvider.google, busy: true, onPressed: () {});
 ForgeSignInButton(provider: ForgeSignInProvider.email, onPressed: showEmailForm);
 ```
@@ -149,8 +161,8 @@ ForgeSignInButton(provider: ForgeSignInProvider.email, onPressed: showEmailForm)
 
 ## Sign-in panel and screen
 
-`ForgeSignInPanel` is the whole sign-in surface: the provider buttons above
-an always-present email form that switches between **sign in**, **create an
+`ForgeSignInPanel` is the whole sign-in surface: the provider buttons
+(Google, then Apple) above an always-present email form that switches between **sign in**, **create an
 account** and **forgot password**. Callbacks in, no auth logic: the app runs
 the request and drives `busy` and `errorText` from the result. The panel
 validates the address and (on create) an 8-character minimum itself, with
@@ -163,6 +175,7 @@ ForgeSignInPanel(
   heading: 'Back up your notes',
   blurb: 'Sign in and they follow you to your next phone.',
   onGoogle: signInWithGoogle,
+  onApple: signInWithApple,
   onEmailSignIn: (email, password) => auth.signInWithEmail(email, password),
   onEmailCreate: (email, password) => auth.signUpWithEmail(email, password),
   onForgotPassword: auth.sendPasswordReset,
@@ -185,7 +198,9 @@ ForgeSignInPanel(
 `ForgeAccountSettings` is the shared account page body. Signed out (`email`
 null) it shows `signedOut`, usually a `ForgeSignInPanel`. Signed in: the
 email, a username field saved on Done or blur, the linked sign-in methods
-with "Link Google" / "Set a password" rows when they apply, a slot for the
+with "Link Google" / "Set a password" rows when they apply (`onLink`
+receives the provider; pass `linkable: {google, apple}` to offer "Link
+Apple" too, since Google alone is the default), a slot for the
 app's backup status, then Sign out and Delete account. The two destructive
 rows open the shared sheets themselves: `onSignOut` gets the "Also erase
 this phone" choice from `showForgeSignOutSheet`, and `onDeleteAccount` runs
@@ -198,7 +213,8 @@ ForgeAccountSettings(
   username: account?.username,
   onUsernameChanged: accounts.setUsername,
   linked: [for (final i in session.identities) ForgeLinkedSignIn(provider: map(i.provider), email: i.email)],
-  onLink: (_) => auth.linkGoogle(),
+  onLink: (provider) => auth.link(provider),
+  linkable: const {ForgeSignInProvider.google, ForgeSignInProvider.apple},
   onSetPassword: () => context.push('/account/set-password'),
   status: BackupStatusRow(),
   onSignOut: ({required eraseLocal}) => signOut(eraseLocal),

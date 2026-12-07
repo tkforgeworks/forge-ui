@@ -8,8 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 ///
 /// Three files may hold literals: `forge_brand.dart` (the brand's own
 /// colours), `forge_tokens.dart` (the success pair a seed can't produce) and
-/// `forge_provider_brand.dart` (the colours Google mandates for its sign-in
-/// button). `Colors.transparent` is allowed anywhere, since it paints nothing.
+/// `forge_provider_brand.dart` (the colours Google and Apple mandate for
+/// their sign-in buttons). `Colors.transparent` is allowed anywhere, since it paints nothing.
 void main() {
   const allowed = {
     'forge_brand.dart',

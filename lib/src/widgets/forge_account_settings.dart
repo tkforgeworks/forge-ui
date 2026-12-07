@@ -30,6 +30,7 @@ class ForgeAccountSettings extends StatefulWidget {
     this.onUsernameChanged,
     this.linked = const [],
     this.onLink,
+    this.linkable = const {ForgeSignInProvider.google},
     this.onSetPassword,
     this.status,
     this.statusLabel = 'Backup',
@@ -51,6 +52,7 @@ class ForgeAccountSettings extends StatefulWidget {
 
   static const usernameFieldKey = Key('forge-account-username');
   static const linkGoogleKey = Key('forge-account-link-google');
+  static const linkAppleKey = Key('forge-account-link-apple');
   static const setPasswordKey = Key('forge-account-set-password');
   static const signOutKey = Key('forge-account-sign-out');
   static const deleteKey = Key('forge-account-delete');
@@ -67,8 +69,15 @@ class ForgeAccountSettings extends StatefulWidget {
 
   final List<ForgeLinkedSignIn> linked;
 
-  /// Offers "Link Google" when Google is not yet linked. Null hides it.
+  /// Called with the provider from a "Link Google" / "Link Apple" row. Null
+  /// hides both rows.
   final void Function(ForgeSignInProvider provider)? onLink;
+
+  /// The providers the app can link, each offered as a "Link …" row while
+  /// it is not yet linked. Google only by default, so an app opts in to
+  /// Apple once its Sign in with Apple is set up. Email is ignored here:
+  /// [onSetPassword] is how an account gains a password.
+  final Set<ForgeSignInProvider> linkable;
 
   /// Offers "Set a password" when there is no email/password method. Null
   /// hides it.
@@ -173,10 +182,13 @@ class _ForgeAccountSettingsState extends State<ForgeAccountSettings> {
     onConfirmAsync: widget.onDeleteAccount,
   );
 
-  bool get _hasGoogle =>
-      widget.linked.any((l) => l.provider == ForgeSignInProvider.google);
-  bool get _hasEmail =>
-      widget.linked.any((l) => l.provider == ForgeSignInProvider.email);
+  bool _has(ForgeSignInProvider provider) =>
+      widget.linked.any((l) => l.provider == provider);
+
+  bool _offerLink(ForgeSignInProvider provider) =>
+      widget.onLink != null &&
+      widget.linkable.contains(provider) &&
+      !_has(provider);
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +241,7 @@ class _ForgeAccountSettingsState extends State<ForgeAccountSettings> {
                 subtitle: method.email == null ? null : Text(method.email!),
                 trailing: const ForgeStatusCapsule('Connected', active: true),
               ),
-            if (widget.onLink != null && !_hasGoogle)
+            if (_offerLink(ForgeSignInProvider.google))
               ListTile(
                 key: ForgeAccountSettings.linkGoogleKey,
                 leading: const _ProviderIcon(ForgeSignInProvider.google),
@@ -241,7 +253,20 @@ class _ForgeAccountSettingsState extends State<ForgeAccountSettings> {
                     ? () => widget.onLink!(ForgeSignInProvider.google)
                     : null,
               ),
-            if (widget.onSetPassword != null && !_hasEmail)
+            if (_offerLink(ForgeSignInProvider.apple))
+              ListTile(
+                key: ForgeAccountSettings.linkAppleKey,
+                leading: const _ProviderIcon(ForgeSignInProvider.apple),
+                title: const Text('Link Apple'),
+                subtitle: const Text('Sign in with either from now on'),
+                trailing: chevron,
+                enabled: enabled,
+                onTap: enabled
+                    ? () => widget.onLink!(ForgeSignInProvider.apple)
+                    : null,
+              ),
+            if (widget.onSetPassword != null &&
+                !_has(ForgeSignInProvider.email))
               ListTile(
                 key: ForgeAccountSettings.setPasswordKey,
                 leading: const _ProviderIcon(ForgeSignInProvider.email),
@@ -292,7 +317,8 @@ class _ForgeAccountSettingsState extends State<ForgeAccountSettings> {
   }
 }
 
-/// A provider's mark at list-tile size: Google's official "G", an envelope
+/// A provider's mark at list-tile size: Google's official "G", Apple's
+/// logo-only artwork on a black disc (white on a dark theme), an envelope
 /// for email.
 class _ProviderIcon extends StatelessWidget {
   const _ProviderIcon(this.provider);
@@ -315,10 +341,29 @@ class _ProviderIcon extends StatelessWidget {
         HeroIcons.envelope,
         color: context.forge.textTertiary,
       ),
-      ForgeSignInProvider.apple => HeroIcon(
-        HeroIcons.devicePhoneMobile,
-        color: context.forge.textTertiary,
-      ),
+      ForgeSignInProvider.apple => _appleMark(context),
     },
   );
+
+  Widget _appleMark(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: dark
+            ? ForgeProviderBrand.appleWhite
+            : ForgeProviderBrand.appleBlack,
+      ),
+      child: Image(
+        image: AssetImage(
+          dark
+              ? ForgeProviderBrand.appleMarkBlackAsset
+              : ForgeProviderBrand.appleMarkWhiteAsset,
+          package: ForgeType.package,
+        ),
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+      ),
+    );
+  }
 }

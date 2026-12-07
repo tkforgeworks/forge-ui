@@ -359,7 +359,24 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 ),
                 const SizedBox(height: 12),
                 ForgeSignInButton(
+                  provider: ForgeSignInProvider.apple,
+                  onPressed: () => _say('Apple.'),
+                ),
+                const SizedBox(height: 12),
+                ForgeSignInButton(
+                  provider: ForgeSignInProvider.apple,
+                  appleStyle: ForgeAppleButtonStyle.whiteOutline,
+                  onPressed: () => _say('Apple, outlined.'),
+                ),
+                const SizedBox(height: 12),
+                ForgeSignInButton(
                   provider: ForgeSignInProvider.google,
+                  busy: true,
+                  onPressed: () {},
+                ),
+                const SizedBox(height: 12),
+                ForgeSignInButton(
+                  provider: ForgeSignInProvider.apple,
                   busy: true,
                   onPressed: () {},
                 ),
@@ -377,6 +394,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
               heading: 'Back up your notes',
               blurb: 'Sign in and they follow you to your next phone.',
               onGoogle: () => _say('Google.'),
+              onApple: () => _say('Apple.'),
               onEmailSignIn: (email, _) => _say('Sign in as $email.'),
               onEmailCreate: (email, _) => _say('Create $email.'),
               onForgotPassword: (email) => _say('Reset for $email.'),
@@ -395,6 +413,10 @@ class _GalleryScreenState extends State<GalleryScreen> {
                 ),
               ],
               onLink: (p) => _say('Link ${p.label}.'),
+              linkable: const {
+                ForgeSignInProvider.google,
+                ForgeSignInProvider.apple,
+              },
               onSetPassword: () => _say('Set a password.'),
               status: const ListTile(
                 title: Text('Backed up'),

@@ -9,6 +9,7 @@ class _Calls {
   final create = <(String, String)>[];
   final forgot = <String>[];
   var google = 0;
+  var apple = 0;
   final modes = <ForgeSignInMode>[];
 }
 
@@ -18,12 +19,13 @@ Widget _panel(
   String? errorText,
   ForgeSignInMode initialMode = ForgeSignInMode.signIn,
   bool google = true,
+  bool apple = false,
   bool dark = false,
 }) => wrap(
   SingleChildScrollView(
     child: ForgeSignInPanel(
       onGoogle: google ? () => calls.google++ : null,
-      onApple: google ? null : () {},
+      onApple: apple ? () => calls.apple++ : null,
       onEmailSignIn: (e, p) => calls.signIn.add((e, p)),
       onEmailCreate: (e, p) => calls.create.add((e, p)),
       onForgotPassword: calls.forgot.add,
@@ -203,6 +205,42 @@ void main() {
     expect(ForgeSignInPanel.looksLikeEmail('tim@example.com'), isTrue);
     expect(ForgeSignInPanel.looksLikeEmail('tim@localhost'), isFalse);
     expect(ForgeSignInPanel.looksLikeEmail('@example.com'), isFalse);
+  });
+
+  testWidgets('Google, then Apple, then the email form, all alike', (
+    tester,
+  ) async {
+    final calls = _Calls();
+    await tester.pumpWidget(_panel(calls, apple: true));
+    final google = find.text('Continue with Google');
+    final apple = find.text('Continue with Apple');
+    final email = find.byKey(ForgeSignInPanel.emailFieldKey);
+    expect(tester.getTopLeft(google).dy, lessThan(tester.getTopLeft(apple).dy));
+    expect(tester.getTopLeft(apple).dy, lessThan(tester.getTopLeft(email).dy));
+    // Both buttons span the panel at the same height.
+    Size row(Finder title) => tester.getSize(
+      find.ancestor(of: title, matching: find.byType(InkWell)).first,
+    );
+    expect(row(google), row(apple));
+    expect(row(apple).height, 40);
+    await tester.tap(apple);
+    expect((calls.apple, calls.google), (1, 0));
+
+    // Busy reaches the Apple button too.
+    await tester.pumpWidget(_panel(calls, apple: true, busy: true));
+    await tester.tap(apple);
+    expect(calls.apple, 1);
+  });
+
+  testWidgets('a null onApple leaves the Apple button out', (tester) async {
+    await tester.pumpWidget(_panel(_Calls()));
+    expect(find.text('Continue with Google'), findsOneWidget);
+    expect(find.text('Continue with Apple'), findsNothing);
+
+    // Apple alone satisfies the one-provider rule.
+    await tester.pumpWidget(_panel(_Calls(), google: false, apple: true));
+    expect(find.text('Continue with Google'), findsNothing);
+    expect(find.text('Continue with Apple'), findsOneWidget);
   });
 
   testWidgets('ForgeSignInScreen wraps the panel and offers Not now', (

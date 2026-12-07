@@ -14,7 +14,7 @@ import 'package:forge_ui_showcase/showcase_app.dart';
 /// `flutter test --update-goldens` and look at the images before committing.
 void main() {
   // A phone-width page tall enough to hold the whole gallery.
-  const gallerySize = Size(412, 5100);
+  const gallerySize = Size(412, 5800);
   const screenSize = Size(412, 900);
 
   String slug(String name) =>
@@ -22,12 +22,21 @@ void main() {
 
   /// Icons are SVG assets that load off the fake clock, and the skeleton
   /// shimmer never settles, so pump a fixed number of frames instead of
-  /// `pumpAndSettle`.
+  /// `pumpAndSettle`. Raster assets (the Google "G", Apple's logos) decode
+  /// off the fake clock too, and a fixed frame count doesn't always cover
+  /// them, so wait for every image on screen to be decoded, then paint once
+  /// more.
   Future<void> settle(WidgetTester tester) async {
     for (var i = 0; i < 5; i++) {
       await tester.runAsync(() => Future<void>.delayed(Duration.zero));
       await tester.pump(const Duration(milliseconds: 400));
     }
+    await tester.runAsync(() async {
+      for (final element in find.byType(Image).evaluate()) {
+        await precacheImage((element.widget as Image).image, element);
+      }
+    });
+    await tester.pump();
   }
 
   /// flutter_test paints every shadow as a solid block unless told otherwise,

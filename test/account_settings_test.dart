@@ -99,6 +99,128 @@ void main() {
     expect(find.byKey(ForgeAccountSettings.deleteKey), findsNothing);
   });
 
+  testWidgets('Link Apple is opt-in: Google alone by default', (tester) async {
+    Widget settings({Set<ForgeSignInProvider>? linkable}) => page(
+      linkable == null
+          ? ForgeAccountSettings(
+              email: 'tim@example.com',
+              onLink: (_) {},
+              onSignOut: ({required eraseLocal}) async {},
+            )
+          : ForgeAccountSettings(
+              email: 'tim@example.com',
+              onLink: (_) {},
+              linkable: linkable,
+              onSignOut: ({required eraseLocal}) async {},
+            ),
+    );
+    final linkRows = find.byWidgetPredicate(
+      (w) =>
+          w is ListTile &&
+          w.title is Text &&
+          ((w.title! as Text).data ?? '').startsWith('Link '),
+    );
+
+    // The default: what an app that pinned v0.2 sees after re-pinning.
+    await tester.pumpWidget(settings());
+    expect(find.byKey(ForgeAccountSettings.linkGoogleKey), findsOneWidget);
+    expect(find.byKey(ForgeAccountSettings.linkAppleKey), findsNothing);
+
+    // Apple only, no Google.
+    await tester.pumpWidget(settings(linkable: {ForgeSignInProvider.apple}));
+    expect(find.byKey(ForgeAccountSettings.linkGoogleKey), findsNothing);
+    expect(find.byKey(ForgeAccountSettings.linkAppleKey), findsOneWidget);
+
+    // Email in the set is ignored: no "Link Email" row, no error.
+    await tester.pumpWidget(
+      settings(linkable: ForgeSignInProvider.values.toSet()),
+    );
+    expect(linkRows, findsNWidgets(2));
+    expect(find.text('Link Email'), findsNothing);
+  });
+
+  testWidgets('Link Apple: offered until Apple is linked, then its mark', (
+    tester,
+  ) async {
+    final links = <ForgeSignInProvider>[];
+    const both = {ForgeSignInProvider.google, ForgeSignInProvider.apple};
+    Widget settings(
+      List<ForgeLinkedSignIn> linked, {
+      bool offerLinks = true,
+      bool busy = false,
+    }) => page(
+      ForgeAccountSettings(
+        email: 'tim@example.com',
+        linked: linked,
+        onLink: offerLinks ? links.add : null,
+        linkable: both,
+        busy: busy,
+        onSignOut: ({required eraseLocal}) async {},
+      ),
+    );
+    String asset(Finder image) =>
+        (tester.widget<Image>(image).image as AssetImage).assetName;
+    Finder markIn(Key key) =>
+        find.descendant(of: find.byKey(key), matching: find.byType(Image));
+
+    const email = ForgeLinkedSignIn(
+      provider: ForgeSignInProvider.email,
+      email: 'tim@example.com',
+    );
+    await tester.pumpWidget(settings(const [email]));
+    expect(find.byKey(ForgeAccountSettings.linkGoogleKey), findsOneWidget);
+    expect(find.byKey(ForgeAccountSettings.linkAppleKey), findsOneWidget);
+    expect(find.text('Link Apple'), findsOneWidget);
+    // Apple's logo-only artwork, the white logo on a black disc.
+    expect(
+      asset(markIn(ForgeAccountSettings.linkAppleKey)),
+      ForgeProviderBrand.appleMarkWhiteAsset,
+    );
+    await tester.tap(find.byKey(ForgeAccountSettings.linkAppleKey));
+    await tester.tap(find.byKey(ForgeAccountSettings.linkGoogleKey));
+    expect(links, [ForgeSignInProvider.apple, ForgeSignInProvider.google]);
+
+    // Busy disables it.
+    await tester.pumpWidget(settings(const [email], busy: true));
+    await tester.tap(find.byKey(ForgeAccountSettings.linkAppleKey));
+    expect(links, hasLength(2));
+
+    // No onLink, no link rows.
+    await tester.pumpWidget(settings(const [email], offerLinks: false));
+    expect(find.byKey(ForgeAccountSettings.linkAppleKey), findsNothing);
+    expect(find.byKey(ForgeAccountSettings.linkGoogleKey), findsNothing);
+
+    // Linked: no "Link Apple"; Google is still offered, and the linked row
+    // carries the Apple mark (black on a dark theme's white disc).
+    await tester.pumpWidget(
+      wrap(
+        SingleChildScrollView(
+          child: ForgeAccountSettings(
+            email: 'tim@example.com',
+            linked: const [
+              ForgeLinkedSignIn(provider: ForgeSignInProvider.apple),
+            ],
+            onLink: links.add,
+            linkable: both,
+            onSignOut: ({required eraseLocal}) async {},
+          ),
+        ),
+        dark: true,
+      ),
+    );
+    await tester.pumpAndSettle(); // the theme animates to dark
+    expect(find.byKey(ForgeAccountSettings.linkAppleKey), findsNothing);
+    expect(find.byKey(ForgeAccountSettings.linkGoogleKey), findsOneWidget);
+    final appleRow = find.ancestor(
+      of: find.text('Apple'),
+      matching: find.byType(ListTile),
+    );
+    expect(
+      asset(find.descendant(of: appleRow, matching: find.byType(Image))),
+      ForgeProviderBrand.appleMarkBlackAsset,
+    );
+  });
+
   testWidgets("sign out: the sheet's erase choice reaches the callback", (
     tester,
   ) async {
